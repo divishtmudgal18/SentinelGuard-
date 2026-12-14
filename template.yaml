@@ -1,0 +1,51 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: SentinelGuard scoring API with IAM-authenticated requests
+Parameters:
+  ModelBucket:
+    Type: String
+    Description: Existing private S3 bucket containing the model release
+    AllowedPattern: "[a-z0-9][a-z0-9.-]+[a-z0-9]"
+  ModelPrefix:
+    Type: String
+    Description: Versioned key prefix, for example sentinelguard/v1
+    AllowedPattern: "[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*"
+Resources:
+  ScoreApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      Auth:
+        EnableIamAuthorizer: true
+        DefaultAuthorizer: AWS_IAM
+  ScoringFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      Dockerfile: Dockerfile.lambda
+      DockerContext: .
+      DockerTag: sentinelguard-v1
+    Properties:
+      PackageType: Image
+      Architectures: [x86_64]
+      MemorySize: 1024
+      Timeout: 20
+      Environment:
+        Variables:
+          MODEL_BUCKET: !Ref ModelBucket
+          MODEL_PREFIX: !Ref ModelPrefix
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource:
+                - !Sub "arn:${AWS::Partition}:s3:::${ModelBucket}/${ModelPrefix}/model.ubj"
+                - !Sub "arn:${AWS::Partition}:s3:::${ModelBucket}/${ModelPrefix}/metadata.json"
+      Events:
+        ScoreTransaction:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref ScoreApi
+            Method: POST
+            Path: /score
+Outputs:
+  ScoreEndpoint:
+    Value: !Sub "https://${ScoreApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/score"

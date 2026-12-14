@@ -1,0 +1,7 @@
+FROM public.ecr.aws/lambda/python:3.12
+RUN dnf install -y libgomp && dnf clean all
+COPY requirements-api.txt requirements-lambda.txt ./
+RUN pip install --no-cache-dir -r requirements-lambda.txt
+COPY sentinel ${LAMBDA_TASK_ROOT}/sentinel
+COPY lambda_handler.py ${LAMBDA_TASK_ROOT}/
+CMD ["lambda_handler.handler"]

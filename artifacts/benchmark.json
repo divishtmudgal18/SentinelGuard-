@@ -1,0 +1,9 @@
+{
+  "measured_requests": 240,
+  "warmup_requests": 10,
+  "inference_includes_explanations": true,
+  "inference_p50_ms": 1.878,
+  "inference_p95_ms": 2.638,
+  "inference_max_ms": 3.377,
+  "http_p95_ms": 8.639
+}

@@ -1,0 +1,23 @@
+groups:
+  - name: sentinelguard
+    rules:
+      - alert: SentinelGuardFeatureDrift
+        expr: sentinelguard_feature_psi >= 0.25
+        for: 2m
+        annotations:
+          summary: "Transaction input drift for {{ $labels.feature }}"
+      - alert: SentinelGuardSlowInference
+        expr: histogram_quantile(0.95, sum by (le) (rate(sentinelguard_inference_seconds_bucket{explain="true"}[5m]))) >= 0.1
+        for: 2m
+        annotations:
+          summary: "P95 explained inference exceeds 100 ms"
+      - alert: SentinelGuardRecallBelowTarget
+        expr: sentinelguard_model_performance{metric="recall"} <= 0.8 and on(job, instance) sentinelguard_labeled_class{class="fraud"} >= 20
+        for: 2m
+        annotations:
+          summary: "Observed recall is at or below 80%"
+      - alert: SentinelGuardFalsePositiveRateAboveTarget
+        expr: sentinelguard_model_performance{metric="false_positive_rate"} >= 0.05 and on(job, instance) sentinelguard_labeled_class{class="legitimate"} >= 100
+        for: 2m
+        annotations:
+          summary: "Observed false-positive rate is at or above 5%"
